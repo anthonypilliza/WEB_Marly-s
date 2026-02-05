@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Ticket #{{ venta.id }} - Marly's 90</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        .ticket { width: 350px; margin: 30px auto; padding: 20px; border: 1px dashed #000; font-family: 'Courier New', Courier, monospace; }
+        @media print { .no-print { display: none; } .ticket { margin: 0; border: none; } }
+    </style>
+</head>
+<body class="bg-light">
+    <div class="ticket bg-white shadow-sm">
+        <div class="text-center">
+            <h4 class="fw-bold mb-0">MARLY'S 90</h4>
+            <p class="small">Fuego & Parrilla<br>Quito - Ecuador</p>
+            <p>---------------------------</p>
+            <h5 class="fw-bold">FACTURA: 001-{{ venta.id }}</h5>
+            <p class="small">Fecha: {{ venta.fecha.strftime('%Y-%m-%d %H:%M') }}</p>
+        </div>
+        
+        <div class="small">
+            <p class="mb-1"><strong>Cliente:</strong> {{ venta.nombre_cliente }}</p>
+            <p class="mb-1"><strong>RUC/CI:</strong> {{ venta.ruc_cliente }}</p>
+            <p class="mb-1"><strong>Dir:</strong> {{ venta.direccion_cliente }}</p>
+            <p class="mb-1"><strong>Tel:</strong> {{ venta.telefono_cliente }}</p>
+            <p>---------------------------</p>
+            <div class="d-flex justify-content-between">
+                <span>MÉTODO DE PAGO:</span>
+                <strong>{{ venta.metodo_pago }}</strong>
+            </div>
+            <p>---------------------------</p>
+            <div class="d-flex justify-content-between fs-4 fw-bold">
+                <span>TOTAL:</span>
+                <span>${{ "%.2f"|format(venta.total) }}</span>
+            </div>
+        </div>
+        
+        <div class="text-center mt-4 small">
+            <p>¡Gracias por preferir<br>el mejor sabor a la brasa!</p>
+        </div>
+    </div>
+
+    <div class="text-center no-print mt-3">
+        <button onclick="window.print()" class="btn btn-primary btn-lg me-2">🖨️ Imprimir Ticket</button>
+        <a href="/dashboard/empleado" class="btn btn-dark btn-lg px-4 shadow">
+    <i class="bi bi-house"></i> Volver al Menú de Ventas
+</a>
+    </div>
+</body>
+</html>

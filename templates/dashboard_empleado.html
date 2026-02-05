@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ventas - Marly's 90</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
+    <style>
+        :root { --marlys-red: #c0392b; --marlys-dark: #2c3e50; }
+        body { background-color: #f4f7f6; }
+        .bg-marlys { background-color: var(--marlys-red); }
+        .card-pos { min-height: 700px; border-radius: 15px; border: none; }
+        .menu-item { transition: 0.3s; border-radius: 12px !important; border: 1px solid #eee; margin-bottom: 10px; background: white; }
+        .menu-item:hover { border-color: var(--marlys-red); transform: translateY(-3px); box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        .img-menu { width: 75px; height: 75px; object-fit: cover; border-radius: 12px; }
+        .scroll-panel { max-height: 520px; overflow-y: auto; padding-right: 10px; }
+        .nav-pills .nav-link.active { background-color: var(--marlys-red); }
+        .nav-pills .nav-link { color: var(--marlys-dark); font-weight: bold; }
+        input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar navbar-dark bg-marlys shadow p-3">
+        <div class="container-fluid">
+            <span class="navbar-brand fw-bold fs-4"><i class="bi bi-fire"></i> MARLY'S 90 FUEGO & PARRILLA</span>
+            <div class="d-flex align-items-center text-white">
+                <span class="me-3 small"><i class="bi bi-person-circle"></i> {{ nombre }} | <span class="badge bg-dark">EMPLEADO</span></span>
+                <a href="/logout" class="btn btn-outline-light btn-sm fw-bold">SALIR</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-3">
+        {% if request.query_params.get('msg') %}
+        <div class="alert {% if 'Error' in request.query_params.get('msg') %}alert-danger{% else %}alert-success{% endif %} alert-dismissible fade show shadow-sm" role="alert">
+            <i class="bi {% if 'Error' in request.query_params.get('msg') %}bi-exclamation-octagon-fill{% else %}bi-check-all{% endif %} me-2"></i>
+            {{ request.query_params.get('msg') }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="container-fluid px-4 mb-5">
+        <div class="row justify-content-center">
+            <div class="col-md-11">
+                <div class="card shadow-lg card-pos">
+                    <div class="card-header bg-white border-0 py-3">
+                        <ul class="nav nav-pills nav-fill" id="pills-tab" role="tablist">
+                            <li class="nav-item">
+                                <button class="nav-link active" id="tab-orden" data-bs-toggle="pill" data-bs-target="#panel-orden"><i class="bi bi-cart4"></i> 1. TOMAR PEDIDO</button>
+                            </li>
+                            <li class="nav-item">
+                                <button class="nav-link" id="tab-factura" data-bs-toggle="pill" data-bs-target="#panel-factura"><i class="bi bi-file-earmark-spreadsheet"></i> 2. FACTURACIÓN</button>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <div class="card-body">
+                        <div class="tab-content">
+                            
+                            <div class="tab-pane fade show active" id="panel-orden">
+                                <div class="row">
+                                    <div class="col-md-7 border-end">
+                                        <div class="input-group mb-3">
+                                            <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-danger"></i></span>
+                                            <input type="text" id="buscador" class="form-control border-start-0 py-2" placeholder="Buscar plato..." onkeyup="filtrarMenu()">
+                                        </div>
+                                        <div class="scroll-panel" id="contenedorMenu">
+                                            {% for p in productos %}
+                                            <div class="list-group-item menu-item p-3" data-nombre="{{ p.nombre|lower }}">
+                                                <div class="row align-items-center">
+                                                    <div class="col-2"><img src="{{ p.imagen }}" class="img-menu shadow-sm"></div>
+                                                    <div class="col-4">
+                                                        <h6 class="fw-bold mb-0">{{ p.nombre }}</h6>
+                                                        <span class="text-danger fw-bold fs-5">$ {{ p.precio }}</span>
+                                                    </div>
+                                                    <div class="col-4">
+                                                        <div class="input-group">
+                                                            <button class="btn btn-outline-secondary btn-sm" onclick="ajustarInput('cant-{{ p.id }}', -1)">-</button>
+                                                            <input type="number" id="cant-{{ p.id }}" class="form-control form-control-sm text-center fw-bold" value="1" min="1">
+                                                            <button class="btn btn-outline-secondary btn-sm" onclick="ajustarInput('cant-{{ p.id }}', 1)">+</button>
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-2 text-end">
+                                                        <button class="btn btn-danger btn-lg rounded-circle shadow-sm" data-nombre="{{ p.nombre }}" data-precio="{{ p.precio }}" data-input-id="cant-{{ p.id }}" onclick="agregarSeguro(this)">
+                                                            <i class="bi bi-plus"></i>
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            {% endfor %}
+                                        </div>
+                                    </div>
+
+                                    <div class="col-md-5">
+                                        <h6 class="fw-bold text-muted mb-3"><i class="bi bi-list-check"></i> RESUMEN ACTUAL</h6>
+                                        <div class="table-responsive" style="max-height: 380px;">
+                                            <table class="table table-sm" id="tablaOrden">
+                                                <thead class="small text-muted border-bottom">
+                                                    <tr><th>CANT</th><th>PLATO</th><th>SUBT</th><th></th></tr>
+                                                </thead>
+                                                <tbody></tbody>
+                                            </table>
+                                        </div>
+                                        <div class="mt-4 p-4 bg-dark text-white rounded-3 shadow">
+                                            <div class="d-flex justify-content-between align-items-center">
+                                                <span class="small opacity-75">TOTAL (IVA 15%):</span>
+                                                <h2 class="mb-0 text-warning fw-bold">$ <span id="total_orden_display">0.00</span></h2>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="tab-pane fade" id="panel-factura">
+                                <form action="/venta/finalizar" method="post" id="formVenta">
+                                    <input type="hidden" name="total" id="input_total_final">
+                                    <input type="hidden" name="carrito_data" id="input_carrito_json">
+
+                                    <div class="row justify-content-center">
+                                        <div class="col-md-9">
+                                            <div class="card border p-4 bg-light shadow-sm">
+                                                <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-2">
+                                                    <h5 class="fw-bold text-danger mb-0">INFORMACIÓN DE FACTURACIÓN</h5>
+                                                    <button type="button" class="btn btn-outline-dark btn-sm fw-bold" onclick="limpiarFormularioFactura()">
+                                                        <i class="bi bi-eraser-fill"></i> LIMPIAR TODO
+                                                    </button>
+                                                </div>
+                                                <div class="row g-3">
+                                                    <div class="col-md-6">
+                                                        <label class="form-label small fw-bold">Cédula / RUC:</label>
+                                                        <input type="text" name="ruc" id="ruc_fact" class="form-control" required>
+                                                    </div>
+                                                    <div class="col-md-6">
+                                                        <label class="form-label small fw-bold">Teléfono:</label>
+                                                        <input type="text" name="telefono" id="tel_fact" class="form-control" required>
+                                                    </div>
+                                                    <div class="col-md-12">
+                                                        <label class="form-label small fw-bold">Nombre Completo:</label>
+                                                        <input type="text" name="nombre_c" id="nom_fact" class="form-control" required>
+                                                    </div>
+                                                    <div class="col-md-12">
+                                                        <label class="form-label small fw-bold">Dirección:</label>
+                                                        <input type="text" name="direccion" id="dir_fact" class="form-control" required>
+                                                    </div>
+                                                    <div class="col-md-6">
+                                                        <label class="form-label small fw-bold text-primary">Descuento ($):</label>
+                                                        <input type="number" step="0.01" name="descuento" id="val_desc" class="form-control border-primary" value="0.00" onkeyup="actualizarTotales()">
+                                                    </div>
+                                                    <div class="col-md-6">
+                                                        <label class="form-label small fw-bold">Forma de Pago:</label>
+                                                        <select name="metodo_pago" id="metodo_pago" class="form-select border-danger" onchange="validarTipoPago()">
+                                                            <option value="Efectivo">💵 Efectivo</option>
+                                                            <option value="Tarjeta">💳 Tarjeta</option>
+                                                        </select>
+                                                    </div>
+                                                    <div id="extra_tarjeta" class="col-12 mt-2" style="display:none;">
+                                                        <input type="text" id="input_tarjeta_val" class="form-control form-control-sm" maxlength="16" placeholder="0000 0000 0000 0000">
+                                                    </div>
+                                                </div>
+                                                <div class="mt-4 p-4 bg-danger text-white rounded text-center shadow">
+                                                    <span class="small opacity-75">VALOR FINAL</span>
+                                                    <h1 class="display-3 fw-bold mb-0">$ <span id="total_factura_display">0.00</span></h1>
+                                                </div>
+                                                <button type="button" class="btn btn-success btn-lg w-100 mt-4 py-3 fw-bold shadow" onclick="confirmarVentaFinal()">
+                                                    <i class="bi bi-printer-fill"></i> PROCESAR VENTA
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </form>
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="modalConfirmar" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg" style="border-radius: 20px;">
+                <div class="modal-body text-center p-5">
+                    <div class="text-warning mb-3"><i class="bi bi-question-circle display-1"></i></div>
+                    <h2 class="fw-bold">¿Desea facturar?</h2>
+                    <h1 class="text-danger fw-bold">$ <span id="monto_modal">0.00</span></h1>
+                    <div class="d-grid gap-2 mt-4">
+                        <button type="button" class="btn btn-success btn-lg fw-bold" onclick="enviarAlServidor()">CONFIRMAR</button>
+                        <button type="button" class="btn btn-link text-muted" data-bs-dismiss="modal">Regresar</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let carrito = [];
+
+        function filtrarMenu() {
+            let texto = document.getElementById("buscador").value.toLowerCase();
+            document.querySelectorAll(".menu-item").forEach(item => {
+                item.style.display = item.getAttribute("data-nombre").includes(texto) ? "" : "none";
+            });
+        }
+
+        function ajustarInput(id, cambio) {
+            let input = document.getElementById(id);
+            let val = parseInt(input.value) + cambio;
+            if (val >= 1) input.value = val;
+        }
+
+        function agregarSeguro(btn) {
+            const nombre = btn.getAttribute('data-nombre');
+            const precio = parseFloat(btn.getAttribute('data-precio'));
+            const inputId = btn.getAttribute('data-input-id');
+            const cantidad = parseInt(document.getElementById(inputId).value);
+            let existente = carrito.find(i => i.nombre === nombre);
+            if (existente) existente.cantidad += cantidad;
+            else carrito.push({ nombre, precio, cantidad });
+            document.getElementById(inputId).value = 1;
+            actualizarTotales();
+        }
+
+        function actualizarTotales() {
+            let tabla = document.querySelector("#tablaOrden tbody");
+            tabla.innerHTML = "";
+            let subtotalBruto = 0;
+            carrito.forEach((item, index) => {
+                let subFila = item.precio * item.cantidad;
+                subtotalBruto += subFila;
+                tabla.innerHTML += `<tr class="align-middle"><td><span class="badge bg-danger rounded-pill px-3">${item.cantidad}</span></td><td class="small fw-bold">${item.nombre}</td><td class="small text-danger">$${subFila.toFixed(2)}</td><td class="text-end"><button class="btn btn-sm text-muted" onclick="quitarItem(${index})"><i class="bi bi-trash3-fill"></i></button></td></tr>`;
+            });
+            let descuento = parseFloat(document.getElementById("val_desc").value) || 0;
+            let totalIVA = (subtotalBruto * 1.15) - descuento;
+            if (totalIVA < 0) totalIVA = 0;
+            document.getElementById("total_orden_display").innerText = totalIVA.toFixed(2);
+            document.getElementById("total_factura_display").innerText = totalIVA.toFixed(2);
+            document.getElementById("input_total_final").value = totalIVA.toFixed(2);
+            document.getElementById("input_carrito_json").value = JSON.stringify(carrito);
+        }
+
+        function quitarItem(index) {
+            if (carrito[index].cantidad > 1) carrito[index].cantidad -= 1;
+            else carrito.splice(index, 1);
+            actualizarTotales();
+        }
+
+        function validarTipoPago() {
+            document.getElementById("extra_tarjeta").style.display = (document.getElementById("metodo_pago").value === "Tarjeta") ? "block" : "none";
+        }
+
+        function confirmarVentaFinal() {
+            if (carrito.length === 0) { alert("⚠️ El pedido está vacío."); return; }
+            if (!document.getElementById('ruc_fact').value || !document.getElementById('nom_fact').value) { alert("⚠️ Complete los datos del cliente."); return; }
+            document.getElementById('monto_modal').innerText = document.getElementById('total_factura_display').innerText;
+            new bootstrap.Modal(document.getElementById('modalConfirmar')).show();
+        }
+
+        function enviarAlServidor() { document.getElementById('formVenta').submit(); }
+
+        function limpiarFormularioFactura() {
+            document.getElementById('ruc_fact').value = "";
+            document.getElementById('tel_fact').value = "";
+            document.getElementById('nom_fact').value = "";
+            document.getElementById('dir_fact').value = "";
+            document.getElementById('val_desc').value = "0.00";
+            carrito = [];
+            actualizarTotales();
+            alert("🧹 Formulario y pedido limpiados correctamente.");
+        }
+    </script>
+</body>
+</html>
